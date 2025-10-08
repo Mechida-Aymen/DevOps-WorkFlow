@@ -1,0 +1,70 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: angular-app
+  namespace: dev
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: angular-app
+  template:
+    metadata:
+      labels:
+        app: angular-app
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 101       
+        runAsGroup: 101
+        readOnlyRootFilesystem: true
+      containers:
+        - name: angular-app
+          image: aymenmech/angular-app:v6
+          ports:
+            - containerPort: 80
+          env:
+            - name: API_URL
+              value: "http://172.16.100.5:31001/api/v1"
+          resources:
+            requests:
+              memory: "256Mi"
+              cpu: "250m"
+            limits:
+              memory: "512Mi"
+              cpu: "400m"
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+              add: ["NET_BIND_SERVICE"]
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: angular-app
+  namespace: dev
+spec:
+  ports:
+    - port: 80
+      targetPort: 80
+  clusterIP: None
+  selector:
+    app: angular-app
+#---
+#apiVersion: v1
+#kind: Service
+#metadata:
+#  name: angular-app
+#  namespace: dev
+#spec:
+#  selector:
+#    app: angular-app
+#  ports:
+#    - protocol: TCP
+#      port: 80        # Cluster port
+#      targetPort: 80  # Container port
+#      nodePort: 31000 # Static NodePort
+#  type: NodePort

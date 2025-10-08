@@ -1,0 +1,6 @@
+---
+- name: Join the node to the Kubernetes cluster
+  ansible.builtin.command: "{{ kube_join_cmd }} --ignore-preflight-errors=all"
+  args:
+    creates: /etc/kubernetes/kubelet.conf
+  become: true

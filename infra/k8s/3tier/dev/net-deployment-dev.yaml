@@ -1,0 +1,80 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: net-app
+  namespace: dev
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: net-app
+  template:
+    metadata:
+      labels:
+        app: net-app
+    spec:
+      securityContext:
+        runAsUser: 1001       
+        runAsGroup: 1001       
+        runAsNonRoot: true     
+      containers:
+        - name: net-app
+          image: aymenmech/net-app:v8
+          ports:
+            - containerPort: 8080
+          env:
+            - name: DB_HOST
+              value: sqlserver
+            - name: DB_PORT
+              value: "1433"
+            - name: DB_NAME
+              value: MyDb
+            - name: DB_USER
+              value: sa
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: sqlserver-secret
+                  key: SA_PASSWORD
+          resources:
+            requests:
+              memory: "512Mi"
+              cpu: "250m"
+            limits:
+              memory: "1Gi"
+              cpu: "500m"
+
+          securityContext:
+            allowPrivilegeEscalation: false   
+            capabilities:
+              drop: ["ALL"]        
+            readOnlyRootFilesystem: true          
+---
+#kind: Service
+#apiVersion: v1
+#metadata:
+#  name: net-app
+#  namespace: dev
+#spec:
+#  selector:
+#    app: net-app
+#  ports:
+#    - protocol: TCP
+#      port: 8080
+#      targetPort: 8080
+#      nodePort: 31001
+#  type: NodePort
+
+#---
+apiVersion: v1
+kind: Service
+metadata:
+  name: net-app
+  namespace: dev
+spec:
+  ports:
+    - port: 8080
+      targetPort: 8080
+  clusterIP: None
+  selector:
+    app: net-app

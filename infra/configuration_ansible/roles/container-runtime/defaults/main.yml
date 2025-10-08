@@ -1,0 +1,4 @@
+#SPDX-License-Identifier: MIT-0
+---
+# defaults file for container-runtime
+containerd_version: "1.7.21-1"

@@ -1,0 +1,43 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: net-app-migrate
+  namespace: dev
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: net-app-migrate
+  template:
+    metadata:
+      labels:
+        app: net-app-migrate
+    spec:
+      dnsPolicy: ClusterFirst
+      containers:
+        - name: net-app
+          image: aymenmech/dotnet:migration
+          imagePullPolicy: IfNotPresent
+          command: ["sleep", "3600"] # keeps pod alive for exec
+          env:
+            - name: DB_HOST
+              value: sqlserver
+            - name: DB_PORT
+              value: "1433"
+            - name: DB_NAME
+              value: testdb
+            - name: DB_USER
+              value: sa
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: sqlserver-secret
+                  key: SA_PASSWORD
+          volumeMounts:
+            - name: source-code
+              mountPath: /app
+      volumes:
+        - name: source-code
+          hostPath:
+            path: /home/aymen/Desktop/lol/lopo/dotnet-sqlserver-angular15-crud/dotnet6-sqlserver-crud-application
+            type: Directory

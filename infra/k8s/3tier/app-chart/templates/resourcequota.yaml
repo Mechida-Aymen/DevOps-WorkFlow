@@ -1,0 +1,14 @@
+apiVersion: v1
+kind: ResourceQuota
+metadata:
+  name: {{ printf "%s-quota" (include "myapp.fullname" .) }}
+  namespace: {{ .Values.namespace }}
+  labels:
+    {{ include "myapp.labels" . | indent 4 }}
+spec:
+  hard:
+    pods: "{{ .Values.resourceQuota.pods }}"
+    requests.cpu: "{{ .Values.resourceQuota.requests.cpu }}"
+    requests.memory: "{{ .Values.resourceQuota.requests.memory }}"
+    limits.cpu: "{{ .Values.resourceQuota.limits.cpu }}"
+    limits.memory: "{{ .Values.resourceQuota.limits.memory }}"

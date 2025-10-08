@@ -1,0 +1,20 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ printf "%s-ingress-nodeport" (include "myapp.fullname" .) }}
+  namespace: {{ .Values.namespace }}
+  labels:
+    {{ include "myapp.labels" . | indent 4 }}
+spec:
+  type: NodePort
+  selector:
+    app.kubernetes.io/name: {{ printf "%s-ingress" (include "myapp.fullname" .) }}
+  ports:
+    - protocol: TCP
+      port: 80
+      targetPort: 80
+      nodePort: {{ .Values.ingress.nodePort.http }}
+    - protocol: TCP
+      port: 443
+      targetPort: 443
+      nodePort: {{ .Values.ingress.nodePort.https }}

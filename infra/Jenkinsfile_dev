@@ -1,0 +1,85 @@
+pipeline {
+    agent any
+
+    environment {
+        HOST_IP = '192.168.1.50'
+        SONAR_AUTH_TOKEN = credentials('sonar-token')
+        DOCKERHUB_CREDENTIALS = credentials('docker-hub-creds')
+        BACKEND_IMAGE = "aymenmech/backend-dev"
+        FRONTEND_IMAGE = "aymenmech/frontend-dev"
+    }
+
+    stages {
+        stage('Backend - .NET 6') {
+            agent {
+                docker {
+                    image 'mcr.microsoft.com/dotnet/sdk:6.0'
+                    args '-u root:root' 
+                }
+            }
+            steps {
+                sh 'dotnet restore ./backend/Backend.csproj'
+                sh 'dotnet build ./backend/Backend.csproj --configuration Release'
+                sh 'dotnet test ./backend/Backend.Tests.csproj'
+                
+                sh '''
+                    dotnet tool install --global dotnet-sonarscanner || true
+                    export PATH="$PATH:/root/.dotnet/tools"
+                '''
+
+                withSonarQubeEnv('SonarQubeServer') {
+                    sh 'dotnet sonarscanner begin /k:"myproject" /d:sonar.host.url=http://$HOST_IP:9000 /d:sonar.login=$SONAR_AUTH_TOKEN'
+                    sh 'dotnet build ./backend/Backend.csproj'
+                    sh 'dotnet sonarscanner end /d:sonar.login=$SONAR_AUTH_TOKEN'
+                }
+            }
+        }
+
+        stage('Frontend - Angular 15') {
+            agent {
+                docker {
+                    image 'node:18'
+                    args '-u root:root'
+                }
+            }
+            steps {
+                sh '''
+                    npm install -g @angular/cli
+                    npm install -g sonarqube-scanner
+                '''
+        
+                sh 'cd frontend && npm install'
+                sh 'cd frontend && ng build --configuration production'
+
+                sh """
+                    cd frontend
+                    sonarqube-scanner \
+                        -Dsonar.projectKey=my-angular-project \
+                        -Dsonar.sources=. \
+                        -Dsonar.host.url=http://$HOST_IP:9000 \
+                        -Dsonar.login=$SONAR_AUTH_TOKEN
+                """
+            }
+        }
+
+        stage('Build Docker Images') {
+            steps {
+                sh 'docker build -t $BACKEND_IMAGE:${GIT_COMMIT} ./backend'
+                sh 'docker build -t $FRONTEND_IMAGE:${GIT_COMMIT} ./frontend/dist/frontend'
+            }
+        }
+
+        stage('Push to Docker Hub') {
+            steps {
+                withCredentials([usernamePassword(credentialsId: 'docker-hub-creds', usernameVariable: 'DOCKER_USER', passwordVariable: 'DOCKER_PASS')]) {
+                    sh '''
+                        echo $DOCKER_PASS | docker login -u $DOCKER_USER --password-stdin
+                        docker push $BACKEND_IMAGE:${GIT_COMMIT} 
+                        docker push $FRONTEND_IMAGE:${GIT_COMMIT} 
+                    '''
+                }
+            }
+        }
+
+    }
+}

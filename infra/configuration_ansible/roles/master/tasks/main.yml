@@ -1,0 +1,63 @@
+---
+- name: Initialize Kubernetes master
+  ansible.builtin.command: >
+    kubeadm init
+    --kubernetes-version={{ kubernetes_version }}
+    --pod-network-cidr=192.168.0.0/16
+  args:
+    creates: /etc/kubernetes/admin.conf
+  become: true
+  register: kubeadm_init
+  changed_when: "'already initialized' not in kubeadm_init.stdout"
+
+- name: Create .kube directory for user
+  ansible.builtin.file:
+    path: /home/{{ ansible_user }}/.kube
+    state: directory
+    mode: 0755
+    owner: "{{ ansible_user }}"
+    group: "{{ ansible_user }}"
+  become: true
+
+- name: Copy admin.conf to user's kube config
+  ansible.builtin.copy:
+    src: /etc/kubernetes/admin.conf
+    dest: /home/{{ ansible_user }}/.kube/config
+    remote_src: yes
+    owner: "{{ ansible_user }}"
+    group: "{{ ansible_user }}"
+    mode: '0644'
+  become: true
+
+- name: Get kubeadm join command
+  ansible.builtin.shell: kubeadm token create --print-join-command
+  register: join_cmd
+  become: true
+
+- name: Share join command with other roles
+  ansible.builtin.set_fact:
+    kube_join_cmd: "{{ join_cmd.stdout }}"
+
+- name: Install Calico CNI
+  ansible.builtin.command: >
+    kubectl apply -f https://raw.githubusercontent.com/projectcalico/calico/v3.27.0/manifests/calico.yaml
+  environment:
+    KUBECONFIG: /etc/kubernetes/admin.conf
+  become: true
+  args:
+    creates: /etc/cni/net.d/calico-applied
+
+- name: Touch marker file for Calico
+  ansible.builtin.file:
+    path: /etc/cni/net.d/calico-applied
+    state: touch
+  become: true
+
+- name: Get kubeadm join command
+  ansible.builtin.shell: kubeadm token create --print-join-command
+  register: join_cmd
+  become: true
+
+- name: Share join command with other roles
+  ansible.builtin.set_fact:
+    kube_join_cmd: "{{ join_cmd.stdout }}"

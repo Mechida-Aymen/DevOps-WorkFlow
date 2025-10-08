@@ -1,0 +1,19 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: frontend-policy
+  namespace: dev
+spec:
+  podSelector:
+    matchLabels:
+      app: angular-app
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app: dev-ingress
+      ports:
+        - protocol: TCP
+          port: 80
+  policyTypes:
+    - Ingress

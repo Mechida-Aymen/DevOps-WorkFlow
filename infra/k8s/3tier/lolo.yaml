@@ -1,0 +1,10 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: sql-client
+  namespace: dev
+spec:
+  containers:
+    - name: sql-client
+      image: mcr.microsoft.com/mssql-tools
+      command: ["sleep", "infinity"]

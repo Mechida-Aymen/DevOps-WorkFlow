@@ -1,0 +1,101 @@
+namespace: dev
+environment: dev
+
+frontend:
+  replicas: 2
+  image:
+    repository: aymenmech/angular-app
+    tag: v6
+  service:
+    port: 80
+  resources:
+    requests:
+      cpu: "500m"
+      memory: "700Mi"
+    limits:
+      cpu: "500m"
+      memory: "700Mi"
+  security:
+    runAsUser: 101
+    runAsGroup: 101
+  hpa:
+    minReplicas: 3
+    maxReplicas: 8
+    cpuUtilization: 70
+    memoryUtilization: 80
+
+backend:
+  replicas: 2
+  image:
+    repository: aymenmech/net-app
+    tag: v8
+  service:
+    port: 8080
+  scheduling:
+    env: prod
+  securityContext:
+    runAsUser: 1001
+    runAsGroup: 1001
+  resources:
+    requests:
+      memory: "1Gi"
+      cpu: "1"
+    limits:
+      memory: "1Gi"
+      cpu: "1"
+  hpa:
+    minReplicas: 4
+    maxReplicas: 14
+    cpuUtilization: 70
+    memoryUtilization: 75
+
+
+ingress:
+  enabled: true
+  className: nginx
+  host: myapp.local
+  limitRPS: 5
+  limitBurst: 10
+  limitRateAfter: 0
+  nodePort:
+    http: 30080
+    https: 30443
+
+
+limits:
+  default:
+    cpu: "1"
+    memory: "1Gi"
+  defaultRequest:
+    cpu: "500m"
+    memory: "512Mi"
+
+
+sqlserver:
+  port: 1433
+  dbName: MyDb
+  user: sa
+  storage: 5Gi
+  hostPath: /data/sqlserver/data   # For dev/testing
+  saPassword: "YourStrong@Passw0rd"
+  replicas: 1
+  image:
+    repository: mcr.microsoft.com/mssql/server
+    tag: 2022-latest
+  resources:
+    requests:
+      memory: "2Gi"
+      cpu: "1"
+    limits:
+      memory: "8Gi"
+      cpu: "4"
+
+
+resourceQuota:
+  pods: "30"
+  requests:
+    cpu: "8"
+    memory: "12Gi"
+  limits:
+    cpu: "40"
+    memory: "80Gi"

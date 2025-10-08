@@ -1,0 +1,52 @@
+pipeline {
+    agent any
+
+    environment {
+        TERRAFORM_DIR = './infra/terraform'
+        ANSIBLE_DIR   = './infra/configuration_ansible'
+    }
+
+    stages {
+        stage('Check or Generate SSH Key') {
+            steps {
+                script {
+                    // Check if the SSH public key exists
+                    if (!fileExists("~/.ssh/id_rsa.pub")) {
+                        sh """
+                            mkdir -p ~/.ssh
+                            ssh-keygen -t rsa -b 4096 -f ~/.ssh/id_rsa -N ""
+                        """
+                    } else {
+                        echo "SSH key already exists."
+                    }
+                }
+            }
+        }
+
+        stage('Terraform Init & Apply') {
+            steps {
+                dir("${TERRAFORM_DIR}") {
+                    sh 'terraform init'
+                    sh 'terraform apply -auto-approve'
+                }
+            }
+        }
+        
+        stage('Generate Dynamic Inventory') {
+            steps { 
+                sh '../inventory_script.sh'
+            }
+        }
+
+        stage('Ansible Playbook') {
+            steps {
+                dir("${ANSIBLE_DIR}") {
+                    sh '''
+                        ansible-playbook -i hosts.ini main.yaml --private-key ~/.ssh/id_rsa
+                    '''
+                }
+            }
+        }
+    }
+
+}

@@ -1,0 +1,81 @@
+---
+- name: Run prerequests
+  import_role:
+    name: prerequisits
+
+- name: Run containerd
+  import_role:
+    name: containerd-runtime
+
+- name: Run k8s-common
+  import_role:
+    name: kubernetes-common
+
+- name: Run master tasks
+  import_role:
+    name: master
+  when: "'cp' in group_names"
+
+- name: Run worker tasks
+  import_role:
+    name: worker
+  when: >
+    "'db' in group_names or
+     'frontend' in group_names or
+     'backend' in group_names"
+
+- name: Run helm tasks
+  import_role:
+    name: helm
+  when: "'cp' in group_names"
+
+- name: Run metrics-server tasks
+  import_role:
+    name: metrics-server
+  when: "'cp' in group_names"
+
+
+- name: Label DB nodes 
+  kubernetes.core.k8s:
+    state: present
+    kind: Node
+    name: "{{ item }}"
+    labels:
+      role: db
+  loop: "{{ groups['db'] }}"
+
+- name: Label backend nodes 
+  kubernetes.core.k8s:
+    state: present
+    kind: Node
+    name: "{{ item }}"
+    labels:
+      role: backend
+  loop: "{{ groups['backend'] }}"
+
+- name: Label frontend nodes 
+  kubernetes.core.k8s:
+    state: present
+    kind: Node
+    name: "{{ item }}"
+    labels:
+      role: frontend
+  loop: "{{ groups['frontend'] }}"
+
+- name: Label dev nodes 
+  kubernetes.core.k8s:
+    state: present
+    kind: Node
+    name: "{{ item }}"
+    labels:
+      environment: dev
+  loop: "{{ groups['dev'] }}"
+
+- name: Label prod nodes 
+  kubernetes.core.k8s:
+    state: present
+    kind: Node
+    name: "{{ item }}"
+    labels:
+      environment: prod
+  loop: "{{ groups['prod'] }}"

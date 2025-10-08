@@ -1,0 +1,21 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ printf "%s-backend-policy" (include "myapp.fullname" .) }}
+  namespace: {{ .Values.namespace }}
+  labels:
+    {{ include "myapp.labels" . | indent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      app: {{ printf "%s-backend" (include "myapp.fullname" .) }}
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app: {{ printf "%s-ingress" (include "myapp.fullname" .) }}
+      ports:
+        - protocol: TCP
+          port: {{ .Values.backend.service.port }}
+  policyTypes:
+    - Ingress

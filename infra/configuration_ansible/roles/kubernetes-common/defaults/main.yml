@@ -1,0 +1,4 @@
+#SPDX-License-Identifier: MIT-0
+---
+# defaults file for kubernetes-common
+kubernetes_version: "1.33.2-00"
